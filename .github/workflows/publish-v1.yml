@@ -1,0 +1,86 @@
+name: Publish Half Grip VR 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: [HalfGripVR_GitHub_final.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: halfgripvr-v1-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify and extract the approved package
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile, stat
+          package = pathlib.Path('HalfGripVR_GitHub_final.zip')
+          assert hashlib.sha256(package.read_bytes()).hexdigest() == 'e9bef86b317c0c1dfa4453e65c5cccf27f69314041795521cc249f6b355e3f61', 'Unexpected package checksum'
+          allowed = {'HalfGripVR-Setup.exe': 'b495747c5ac5464f145f34700c0053065543528d9e15dc9ea250143377b48a9b', 'HalfGripVR_1.0.0_Windows_x64.zip': 'f086297799173d09252c4b1239d27fa5db55996d0d777c42003696ce66409a81', 'SHA256SUMS.txt': None}
+          staging = pathlib.Path('/tmp/halfgripvr-release')
+          staging.mkdir(exist_ok=True)
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None
+              for info in z.infolist():
+                  p = pathlib.PurePosixPath(info.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in info.filename
+                  assert not stat.S_ISLNK(info.external_attr >> 16)
+                  if info.is_dir(): continue
+                  if p.parts[0] == 'repository':
+                      dest = pathlib.Path(*p.parts[1:])
+                      assert dest.suffix.lower() not in {'.exe', '.dll', '.zip', '.log', '.cfg'}
+                      assert '.github' not in dest.parts and '.git' not in dest.parts
+                  elif p.parts[0] == 'release-assets' and len(p.parts) == 2 and p.name in allowed:
+                      dest = staging / p.name
+                  elif info.filename == 'PUBLISH_RU.txt': continue
+                  else: raise ValueError(info.filename)
+                  data = z.read(info)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(data)
+          for name, digest in allowed.items():
+              data = (staging / name).read_bytes()
+              if digest: assert hashlib.sha256(data).hexdigest() == digest
+          pathlib.Path('SHA256SUMS.txt').write_bytes((staging / 'SHA256SUMS.txt').read_bytes())
+          p = pathlib.Path('README.md')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('Download **HalfGripVR-Setup.exe** from the release assets when published.', 'Download [**HalfGripVR-Setup.exe**](https://github.com/Noivix/HalfGripVR/releases/download/v1.0.0/HalfGripVR-Setup.exe) from [Releases](https://github.com/Noivix/HalfGripVR/releases/tag/v1.0.0) (pre-release).')
+          s = s.replace('[Русское руководство]', '[Download / Скачать](https://github.com/Noivix/HalfGripVR/releases/tag/v1.0.0) · [Русское руководство]', 1)
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: Commit the complete source tree
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Half Grip VR 1.0.0 source and installer documentation"
+            git push origin HEAD:main
+          fi
+      - name: Create the pre-release with verified binary downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite assets automatically."
+            exit 1
+          fi
+          gh release create v1.0.0 \
+            /tmp/halfgripvr-release/HalfGripVR-Setup.exe \
+            /tmp/halfgripvr-release/HalfGripVR_1.0.0_Windows_x64.zip \
+            /tmp/halfgripvr-release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+            --title "Half Grip VR 1.0.0 — installer preview" --prerelease --notes-file RELEASE_NOTES.md
+      - name: Remove the temporary import archive
+        shell: bash
+        run: |
+          git rm HalfGripVR_GitHub_final.zip
+          git commit -m "Remove temporary publication archive"
+          git push origin HEAD:main
