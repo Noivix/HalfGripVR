@@ -1,10 +1,8 @@
 # Half Grip VR
 
-> **Publication status / Статус публикации:** Documentation is online. Source files and release downloads are not yet uploaded. Please wait for the installer to appear in Releases; the automatic GitHub source archives are not installers. / Документация опубликована. Исходники и установочные файлы пока загружаются; дождитесь появления установщика в Releases.
-
 **An unofficial, game-specific PCVR mod for Half Grip. Drive with your hands, not a mouse.**
 
-[Русское руководство](README_RU.md) · [English guide](README_EN.md) · [Compatibility](COMPATIBILITY.md) · [Changelog](CHANGELOG.md)
+[Download / Скачать](https://github.com/Noivix/HalfGripVR/releases/tag/v1.0.0) · [Русское руководство](README_RU.md) · [English guide](README_EN.md) · [Compatibility](COMPATIBILITY.md) · [Changelog](CHANGELOG.md)
 
 > **1.0.0 — graphical installer candidate.** The runtime code is based on the user-tested RC2 Color build. Final Windows x64 DLLs have been built and verified against their manifest. The new graphical installer still needs a clean Windows installation test. Do not use the GitHub automatic source ZIP as a prebuilt installer.
 
@@ -34,7 +32,7 @@ Some optional equipment and transmission variants still require gameplay testing
 
 ## Installation
 
-Download **HalfGripVR-Setup.exe** from the release assets when published.
+Download [**HalfGripVR-Setup.exe**](https://github.com/Noivix/HalfGripVR/releases/download/v1.0.0/HalfGripVR-Setup.exe) from [Releases](https://github.com/Noivix/HalfGripVR/releases/tag/v1.0.0) (pre-release).
 
 1. Install the supported Half Grip demo in Steam and close it.
 2. Run the installer; select the folder containing `HalfGrip.exe` if it is not detected.
